@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chase</title>
+<style>
+:root{--bg:#050505;--fg:#f2f2f2;--mut:#7c7c80;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:400 14px/1.5 "Inter","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+button,input{font:inherit;color:inherit}
+.glass{background:rgba(255,255,255,.08);border:1px solid var(--line);backdrop-filter:blur(18px) saturate(1.9) brightness(1.08);-webkit-backdrop-filter:blur(18px) saturate(1.9) brightness(1.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.06),0 8px 30px rgba(0,0,0,.4)}
+nav{position:fixed;top:16px;right:18px;z-index:30;display:flex;gap:6px;padding:6px;border-radius:999px}
+.pill{cursor:pointer;border:0;background:transparent;padding:7px 16px;border-radius:999px;transition:.2s;font-size:13px}
+.pill:hover{background:rgba(255,255,255,.14)}
+.pill.on{background:var(--fg);color:#000}
+header{padding:18vh 5vw 6vh;text-align:center}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#000}
+.bg video{width:100%;height:100%;object-fit:cover;filter:blur(7px) brightness(.62) saturate(1.1);transform:scale(1.06)}
+h1{font-size:clamp(80px,20vw,300px);font-weight:800;letter-spacing:-.07em;line-height:.8;text-shadow:0 10px 60px rgba(0,0,0,.35)}
+header p{margin-top:28px;color:var(--mut);font-size:13px;letter-spacing:.04em}
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding:0 5vw 24px;justify-content:center}
+.chip{cursor:pointer;padding:5px 13px;border-radius:999px;font-size:12px;border:1px solid var(--line);color:rgba(255,255,255,.75);transition:.2s;background:rgba(255,255,255,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.chip:hover{color:var(--fg);border-color:rgba(255,255,255,.4)}
+.chip.on{background:var(--fg);color:#000;border-color:var(--fg)}
+#admin{display:none;margin:0 auto 24px;width:min(90vw,720px);padding:10px;border-radius:24px;gap:10px;align-items:center;flex-wrap:wrap}
+body.isadmin #admin{display:flex}
+#drop{flex:2;min-width:220px;text-align:center;padding:16px;border:1px dashed var(--line);border-radius:16px;color:var(--mut);cursor:pointer;transition:.2s}
+#drop:hover,#drop.over{color:var(--fg);border-color:rgba(255,255,255,.5)}
+.inp{flex:1;min-width:160px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:10px 16px;outline:0}
+.inp:focus{border-color:rgba(255,255,255,.55)}
+#status{color:var(--mut);font-size:12px;padding:0 8px}
+.grid{columns:4 240px;column-gap:12px;padding:0 16px 80px;max-width:1300px;margin:0 auto}
+.card{position:relative;break-inside:avoid;margin-bottom:12px;border-radius:18px;overflow:hidden;background:#111;animation:in .5s both}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+.card img{display:block;width:100%;height:auto;cursor:zoom-in;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.card:hover img{transform:scale(1.04)}
+.bar{position:absolute;left:8px;right:8px;bottom:8px;border-radius:14px;padding:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;opacity:0;transform:translateY(6px);transition:.25s}
+.card:hover .bar,body.isadmin .bar{opacity:1;transform:none}
+.bar:empty{display:none}
+.tag{font-size:11px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.16);cursor:pointer}
+.tag s{display:none;text-decoration:none;margin-left:5px;opacity:.7}
+body.isadmin .tag s{display:inline}
+.add,.del{display:none}
+body.isadmin .add{display:block;width:70px;font-size:11px;padding:2px 8px;background:transparent;border:1px dashed rgba(255,255,255,.35);border-radius:999px;outline:0}
+body.isadmin .del{display:block;margin-left:auto;font-size:11px;cursor:pointer;background:none;border:0;opacity:.7}
+.del:hover{opacity:1;color:#ff6b6b}
+.card.locked img{filter:blur(34px) brightness(.55);transform:scale(1.15);cursor:default}
+.warn{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;font-size:13px;color:rgba(255,255,255,.9)}
+.warn b{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.view{cursor:pointer;border:0;border-radius:999px;padding:8px 22px;background:var(--fg);color:#000;font-weight:500}
+.view:hover{transform:scale(1.04)}
+.bar{z-index:2}
+.sens{display:none}
+body.isadmin .sens{display:block;font-size:11px;cursor:pointer;padding:2px 9px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,.35)}
+body.isadmin .sens.on{background:#ff5d5d;border-color:#ff5d5d;color:#000}
+.chk{display:flex;gap:6px;align-items:center;color:rgba(255,255,255,.8);font-size:13px;cursor:pointer;white-space:nowrap}
+.empty{text-align:center;color:rgba(255,255,255,.6);padding:80px 0}
+dialog{margin:auto;border:0;background:none;color:inherit;max-width:94vw;max-height:94vh;overflow:visible}
+dialog::backdrop{background:rgba(0,0,0,.82);backdrop-filter:blur(6px)}
+.modal{padding:26px;border-radius:26px;width:min(86vw,320px);text-align:center}
+.modal h3{font-weight:600;margin-bottom:14px}
+.modal .inp{width:100%;text-align:center;margin-bottom:8px}
+.modal .pill{width:100%;background:var(--fg);color:#000}
+.err{color:#ff7b7b;font-size:12px;min-height:18px;margin-bottom:6px}
+#lb img{max-width:94vw;max-height:90vh;border-radius:18px;display:block}
+</style>
+</head>
+<body>
+<div class="bg"><video autoplay muted loop playsinline preload="auto"><source src="background.mp4" type="video/mp4"></video></div>
+<nav class="glass"><button class="pill" id="adminBtn">admin</button></nav>
+
+<header><h1>chase</h1><p id="count"></p></header>
+
+<div class="glass" id="admin">
+  <div id="drop">drop images or click to upload<input type="file" id="file" accept="image/*" multiple hidden></div>
+  <input class="inp" id="newTags" placeholder="tags for new uploads, comma separated">
+  <label class="chk"><input type="checkbox" id="newSens"> mark sensitive</label>
+  <span id="status"></span>
+</div>
+
+<div class="filters" id="filters"></div>
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty" hidden>nothing here yet</div>
+
+<dialog id="login"><form method="dialog" class="modal glass" id="loginForm">
+  <h3>admin</h3>
+  <input class="inp" id="pass" type="password" placeholder="password" autocomplete="current-password">
+  <div class="err" id="err"></div>
+  <button class="pill">enter</button>
+</form></dialog>
+<dialog id="lb"><img alt=""></dialog>
+
+<script>
+const API = "https://chase.ytsodacan.workers.dev";
+
+const src = i => API + i.url;
+
+const $ = id => document.getElementById(id);
+let items = [], active = null, pw = sessionStorage.getItem("chase-pw") || "";
+let admin = false;
+
+const revealed = new Set();
+const locked = i => i.sensitive && !revealed.has(i.id);
+const clean = s => s.toLowerCase().replace(/[^a-z0-9 _-]/g, "").trim();
+const parse = s => [...new Set(s.split(",").map(clean).filter(Boolean))];
+const say = t => { $("status").textContent = t; };
+
+async function api(path, opts = {}) {
+  const headers = { ...(opts.headers || {}) };
+  if (pw) headers.authorization = "Bearer " + pw;
+  const r = await fetch(API + path, { ...opts, headers });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+  return r.json();
+}
+
+async function load() {
+  try { items = await api("/api/images"); } catch (e) { items = []; say("can't reach the API"); }
+  render();
+}
+
+function render() {
+  document.body.classList.toggle("isadmin", admin);
+  $("adminBtn").classList.toggle("on", admin);
+  $("adminBtn").textContent = admin ? "log out" : "admin";
+  $("count").textContent = "";
+  const tags = [...new Set(items.flatMap(i => i.tags))].sort();
+  if (active && !tags.includes(active)) active = null;
+  $("filters").innerHTML = tags.length ? ["all", ...tags].map(t =>
+    `<button class="chip ${(t === "all" ? !active : t === active) ? "on" : ""}" data-f="${t}">${t}</button>`).join("") : "";
+  const shown = items.filter(i => !active || i.tags.includes(active));
+  $("empty").hidden = shown.length > 0;
+  $("grid").innerHTML = shown.map((i, n) => `
+    <div class="card ${locked(i) ? "locked" : ""}" style="animation-delay:${Math.min(n, 14) * 35}ms" data-id="${i.id}">
+      <img src="${src(i)}" loading="lazy" alt="">
+      ${locked(i) ? `<div class="warn"><b>Sensitive content</b><span>Content in this image may be inappropriate for minors.</span><button class="view">view</button></div>` : ""}
+      <div class="bar glass">
+        ${i.tags.map(t => `<span class="tag" data-t="${t}">${t}<s data-x="${t}">×</s></span>`).join("")}
+        <input class="add" placeholder="+ tag" maxlength="24">
+        <button class="sens ${i.sensitive ? "on" : ""}">18+</button>
+        <button class="del">delete</button>
+      </div>
+    </div>`).join("");
+}
+
+function shrink(file, max = 2200) {
+  return new Promise(res => {
+    if (file.type === "image/gif" || file.type === "image/svg+xml") return res(file);
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      c.toBlob(b => res(new File([b], "img.jpg", { type: "image/jpeg" })), "image/jpeg", .9);
+    };
+    img.onerror = () => res(file);
+    img.src = u;
+  });
+}
+
+async function upload(files) {
+  const tags = $("newTags").value;
+  const list = [...files].filter(f => f.type.startsWith("image/"));
+  let n = 0;
+  for (const f of list) {
+    say(`uploading ${++n}/${list.length}…`);
+    const fd = new FormData();
+    fd.append("file", await shrink(f));
+    fd.append("tags", tags);
+    if ($("newSens").checked) fd.append("sensitive", "1");
+    try { items.unshift(await api("/api/images", { method: "POST", body: fd })); render(); }
+    catch (e) { say("failed: " + e.message); return; }
+  }
+  say("");
+}
+
+async function patch(it, change) {
+  const prev = { ...it }; Object.assign(it, change); render();
+  try { await api("/api/images/" + it.id, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(change) }); }
+  catch (e) { Object.assign(it, prev); render(); say("failed: " + e.message); }
+}
+const setTags = (it, tags) => patch(it, { tags });
+
+$("drop").onclick = () => $("file").click();
+$("file").onchange = e => { upload(e.target.files); e.target.value = ""; };
+$("drop").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = e => { e.preventDefault(); $("drop").classList.remove("over"); upload(e.dataTransfer.files); };
+
+$("adminBtn").onclick = () => {
+  if (admin) { admin = false; pw = ""; sessionStorage.removeItem("chase-pw"); render(); }
+  else { $("pass").value = ""; $("err").textContent = ""; $("login").showModal(); $("pass").focus(); }
+};
+$("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  pw = $("pass").value;
+  try { await api("/api/auth"); admin = true; sessionStorage.setItem("chase-pw", pw); $("login").close(); render(); }
+  catch (er) { pw = ""; $("err").textContent = "wrong password"; }
+};
+$("login").onclick = e => { if (e.target === $("login")) $("login").close(); };
+$("lb").onclick = () => $("lb").close();
+
+$("filters").onclick = e => { const f = e.target.dataset.f; if (f) { active = f === "all" ? null : f; render(); } };
+
+$("grid").onclick = async e => {
+  const card = e.target.closest(".card"); if (!card) return;
+  const it = items.find(i => i.id === card.dataset.id);
+  if (e.target.classList.contains("view")) { revealed.add(it.id); return render(); }
+  if (e.target.classList.contains("sens")) return patch(it, { sensitive: !it.sensitive });
+  if (e.target.dataset.x && admin) return setTags(it, it.tags.filter(t => t !== e.target.dataset.x));
+  if (e.target.classList.contains("del")) {
+    if (!confirm("Delete this image?")) return;
+    items = items.filter(i => i !== it); render();
+    try { await api("/api/images/" + it.id, { method: "DELETE" }); } catch (er) { say("failed: " + er.message); load(); }
+    return;
+  }
+  if (e.target.tagName === "IMG") { $("lb").querySelector("img").src = src(it); $("lb").showModal(); return; }
+  if (e.target.dataset.t) { active = e.target.dataset.t; render(); }
+};
+$("grid").onkeydown = e => {
+  if (e.key !== "Enter" || !e.target.classList.contains("add")) return;
+  const it = items.find(i => i.id === e.target.closest(".card").dataset.id);
+  const add = parse(e.target.value);
+  if (add.length) setTags(it, [...new Set([...it.tags, ...add])]);
+};
+
+(async () => {
+  if (pw) { try { await api("/api/auth"); admin = true; } catch (e) { pw = ""; sessionStorage.removeItem("chase-pw"); } }
+  load();
+})();
+</script>
+</body>
+</html>
